@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:5000/api/v1",
+      "value": "http://localhost:5001/api/v1",
       "type": "string"
     },
     {
@@ -117,7 +117,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Professional Logo Design\",\n  \"category\": \"design\",\n  \"description\": \"I will design a unique and professional logo for your business with unlimited revisions\",\n  \"price\": 5000,\n  \"deliveryTime\": 3,\n  \"tags\": [\"logo\", \"design\", \"branding\", \"graphics\"],\n  \"images\": [],\n  \"status\": \"active\"\n}"
+              "raw": "{\n  \"title\": \"Professional Logo Design\",\n  \"category\": \"design\",\n  \"description\": \"I will design a unique and professional logo for your business with unlimited revisions\",\n  \"price\": 5001,\n  \"deliveryTime\": 3,\n  \"tags\": [\"logo\", \"design\", \"branding\", \"graphics\"],\n  \"images\": [],\n  \"status\": \"active\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/services",

@@ -5,6 +5,9 @@ import { Card } from '@/components/ui/card'
 import { Layout } from '@/components/ui/layout'
 import { useAuthStore } from '@/hooks/useAuthStore'
 import { usePlatformStore } from '@/hooks/usePlatformStore'
+import { useRegister } from "@/hooks/useAuthApi"
+import { calculatePasswordStrength } from "@/services/utils"
+import Cookies from "js-cookie"
 
 interface FormData {
   name: string
@@ -28,16 +31,16 @@ export function SignUpPage() {
   const navigate = useNavigate()
   const { login } = useAuthStore()
   const { selectRole, selectPlatform } = usePlatformStore()
+  const { mutate: registerMutate, isPending } = useRegister()
   const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    platform: '',
-    role: ''
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    platform: "",
+    role: "",
   })
   const [errors, setErrors] = useState<FormErrors>({})
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const validateName = (name: string): string | undefined => {
     if (!name.trim()) {
@@ -143,44 +146,58 @@ export function SignUpPage() {
     }
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (!validateForm()) {
       return
     }
 
-    setIsSubmitting(true)
-
-    // TODO: Replace with actual API call
-    setTimeout(() => {
-      // Create user data
-      const userData = {
+    registerMutate(
+      {
         name: formData.name,
         email: formData.email,
-        role: formData.role as 'freelancer' | 'client' | 'jobseeker' | 'jobprovider',
-        platform: formData.platform as 'freelancing' | 'jobportal',
+        password: formData.password,
+        platform: formData.platform as "freelancing" | "jobportal",
+        role: formData.role as
+          | "freelancer"
+          | "client"
+          | "jobseeker"
+          | "jobprovider",
+      },
+      {
+        onSuccess: (response) => {
+          // Save token to cookies
+          Cookies.set("access_token", response.accessToken, { expires: 7 })
+
+          // Set user in auth store
+          const user = {
+            name: response.user.name,
+            email: response.user.email,
+            role: response.user.role,
+            platform: response.user.platform,
+          }
+          login(user)
+
+          // Sync with platform store
+          if (response.user.platform) selectPlatform(response.user.platform)
+          if (response.user.role) selectRole(response.user.role)
+
+          // Navigate to dashboard based on role
+          const dashboardPaths: Record<string, string> = {
+            freelancer: "/freelancer/dashboard",
+            client: "/client/dashboard",
+            jobseeker: "/jobseeker/dashboard",
+            jobprovider: "/jobprovider/dashboard",
+          }
+
+          navigate(
+            dashboardPaths[response.user.role as string] ||
+              "/onboarding/platform"
+          )
+        },
       }
-
-      // Set user in auth store
-      login(userData)
-
-      // Sync with platform store
-      selectPlatform(userData.platform)
-      selectRole(userData.role)
-
-      setIsSubmitting(false)
-
-      // Navigate to dashboard based on role
-      const dashboardPaths = {
-        freelancer: '/freelancer/dashboard',
-        client: '/client/dashboard',
-        jobseeker: '/jobseeker/dashboard',
-        jobprovider: '/jobprovider/dashboard',
-      }
-
-      navigate(dashboardPaths[userData.role])
-    }, 500)
+    )
   }
 
   const inputClass = (hasError: boolean) =>
@@ -191,8 +208,12 @@ export function SignUpPage() {
       <Card className="w-full max-w-xl shadow-lg">
         <div className="flex flex-col gap-6">
           <div>
-            <p className="text-sm uppercase tracking-wide text-primary font-semibold">Get Started</p>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Create your JobBoard account</h1>
+            <p className="text-sm uppercase tracking-wide text-primary font-semibold">
+              Get Started
+            </p>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+              Create your JobBoard account
+            </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
               Sign up to start hiring, freelancing, or landing your next role.
             </p>
@@ -201,21 +222,25 @@ export function SignUpPage() {
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Full name</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Full name
+                </label>
                 <input
                   className={inputClass(!!errors.name)}
                   name="name"
                   placeholder="Alex Johnson"
                   value={formData.name}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 />
                 {errors.name && (
                   <p className="text-xs text-red-500 mt-1">{errors.name}</p>
                 )}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Email
+                </label>
                 <input
                   className={inputClass(!!errors.email)}
                   type="email"
@@ -223,7 +248,7 @@ export function SignUpPage() {
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 />
                 {errors.email && (
                   <p className="text-xs text-red-500 mt-1">{errors.email}</p>
@@ -233,7 +258,9 @@ export function SignUpPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Password
+                </label>
                 <input
                   className={inputClass(!!errors.password)}
                   type="password"
@@ -241,14 +268,16 @@ export function SignUpPage() {
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 />
                 {errors.password && (
                   <p className="text-xs text-red-500 mt-1">{errors.password}</p>
                 )}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Confirm password</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Confirm password
+                </label>
                 <input
                   className={inputClass(!!errors.confirmPassword)}
                   type="password"
@@ -256,23 +285,27 @@ export function SignUpPage() {
                   placeholder="Repeat password"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 />
                 {errors.confirmPassword && (
-                  <p className="text-xs text-red-500 mt-1">{errors.confirmPassword}</p>
+                  <p className="text-xs text-red-500 mt-1">
+                    {errors.confirmPassword}
+                  </p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Preferred platform</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Preferred platform
+                </label>
                 <select
                   className={inputClass(!!errors.platform)}
                   name="platform"
                   value={formData.platform}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 >
                   <option value="" disabled>
                     Select platform
@@ -285,13 +318,15 @@ export function SignUpPage() {
                 )}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Role interest</label>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Role interest
+                </label>
                 <select
                   className={inputClass(!!errors.role)}
                   name="role"
                   value={formData.role}
                   onChange={handleChange}
-                  disabled={isSubmitting}
+                  disabled={isPending}
                 >
                   <option value="" disabled>
                     Choose a role
@@ -307,14 +342,21 @@ export function SignUpPage() {
               </div>
             </div>
 
-            <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating account...' : 'Create account'}
+            <Button
+              type="submit"
+              className="w-full h-12 text-base"
+              disabled={isPending}
+            >
+              {isPending ? "Creating account..." : "Create account"}
             </Button>
           </form>
 
           <div className="text-sm text-slate-600 dark:text-slate-400">
-            Already have an account?{' '}
-            <Link to="/login" className="text-primary font-medium hover:underline">
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="text-primary font-medium hover:underline"
+            >
               Log in
             </Link>
           </div>

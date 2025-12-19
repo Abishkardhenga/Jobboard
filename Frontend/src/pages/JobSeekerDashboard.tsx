@@ -2,60 +2,75 @@ import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Search, FileText, User, Briefcase, CheckCircle, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useMyApplications } from "@/hooks/useApplicationsApi"
+import { useJobs } from "@/hooks/useJobsApi"
 
 const jobseekerSections = [
   {
-    title: 'Browse Jobs',
-    description: 'Find job opportunities that match your skills',
+    title: "Browse Jobs",
+    description: "Find job opportunities that match your skills",
     icon: Search,
-    color: 'blue',
-    gradient: 'from-blue-500 to-blue-600',
-    bgGradient: 'from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20'
+    color: "blue",
+    gradient: "from-blue-500 to-blue-600",
+    bgGradient:
+      "from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20",
   },
   {
-    title: 'Applied Jobs',
-    description: 'Track your job applications',
+    title: "Applied Jobs",
+    description: "Track your job applications",
     icon: FileText,
-    color: 'green',
-    gradient: 'from-green-500 to-green-600',
-    bgGradient: 'from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20'
+    color: "green",
+    gradient: "from-green-500 to-green-600",
+    bgGradient:
+      "from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20",
   },
   {
-    title: 'Profile',
-    description: 'Build and update your professional profile',
+    title: "Profile",
+    description: "Build and update your professional profile",
     icon: User,
-    color: 'purple',
-    gradient: 'from-purple-500 to-purple-600',
-    bgGradient: 'from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20'
-  }
-]
-
-const stats = [
-  {
-    label: 'Jobs Applied',
-    value: '0',
-    icon: Briefcase,
-    color: 'text-blue-600 dark:text-blue-400',
-    bgColor: 'bg-blue-100 dark:bg-blue-900/30'
+    color: "purple",
+    gradient: "from-purple-500 to-purple-600",
+    bgGradient:
+      "from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20",
   },
-  {
-    label: 'In Progress',
-    value: '0',
-    icon: Clock,
-    color: 'text-orange-600 dark:text-orange-400',
-    bgColor: 'bg-orange-100 dark:bg-orange-900/30'
-  },
-  {
-    label: 'Interviews',
-    value: '0',
-    icon: CheckCircle,
-    color: 'text-green-600 dark:text-green-400',
-    bgColor: 'bg-green-100 dark:bg-green-900/30'
-  }
 ]
 
 export function JobSeekerDashboard() {
   const navigate = useNavigate()
+  const { data: applicationsData, isLoading: applicationsLoading } =
+    useMyApplications()
+  const { data: jobsData } = useJobs()
+
+  // Calculate stats from real data
+  const appliedCount = applicationsData?.length || 0
+  const acceptedCount =
+    applicationsData?.filter((a) => a.status === "accepted").length || 0
+  const inProgressCount =
+    applicationsData?.filter((a) => a.status === "under_review").length || 0
+
+  const stats = [
+    {
+      label: "Jobs Applied",
+      value: appliedCount.toString(),
+      icon: Briefcase,
+      color: "text-blue-600 dark:text-blue-400",
+      bgColor: "bg-blue-100 dark:bg-blue-900/30",
+    },
+    {
+      label: "Under Review",
+      value: inProgressCount.toString(),
+      icon: Clock,
+      color: "text-orange-600 dark:text-orange-400",
+      bgColor: "bg-orange-100 dark:bg-orange-900/30",
+    },
+    {
+      label: "Accepted",
+      value: acceptedCount.toString(),
+      icon: CheckCircle,
+      color: "text-green-600 dark:text-green-400",
+      bgColor: "bg-green-100 dark:bg-green-900/30",
+    },
+  ]
 
   return (
     <DashboardLayout title="Job Seeker Dashboard" role="Job Seeker">
@@ -64,11 +79,18 @@ export function JobSeekerDashboard() {
         {stats.map((stat, index) => {
           const Icon = stat.icon
           return (
-            <div key={index} className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-shadow">
+            <div
+              key={index}
+              className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-shadow"
+            >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">{stat.label}</p>
-                  <p className="text-3xl font-bold text-slate-900 dark:text-white">{stat.value}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">
+                    {stat.label}
+                  </p>
+                  <p className="text-3xl font-bold text-slate-900 dark:text-white">
+                    {stat.value}
+                  </p>
                 </div>
                 <div className={`${stat.bgColor} ${stat.color} p-3 rounded-lg`}>
                   <Icon className="w-6 h-6" />
@@ -83,17 +105,30 @@ export function JobSeekerDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {jobseekerSections.map((section, index) => {
           const Icon = section.icon
+          const itemCount =
+            section.title === "Browse Jobs"
+              ? Array.isArray(jobsData)
+                ? jobsData.length
+                : jobsData?.data?.length || 0
+              : section.title === "Applied Jobs"
+              ? applicationsData?.length || 0
+              : 0
+
           return (
             <div
               key={index}
               className="group relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1"
             >
               {/* Gradient Background */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${section.bgGradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${section.bgGradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}
+              />
 
               <div className="relative p-8">
                 {/* Icon */}
-                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${section.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
+                <div
+                  className={`w-14 h-14 rounded-xl bg-gradient-to-br ${section.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
+                >
                   <Icon className="w-7 h-7 text-white" />
                 </div>
 
@@ -107,8 +142,12 @@ export function JobSeekerDashboard() {
 
                 {/* Stats */}
                 <div className="pt-6 border-t border-slate-200 dark:border-slate-800">
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mb-1">0</div>
-                  <p className="text-xs text-slate-500 dark:text-slate-500">Total Items</p>
+                  <div className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+                    {itemCount}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-500">
+                    Total Items
+                  </p>
                 </div>
               </div>
             </div>
@@ -120,23 +159,72 @@ export function JobSeekerDashboard() {
       <div className="mt-12">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Recent Activity
+            Your Applications
           </h2>
-          <Button variant="outline" size="sm">View All</Button>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-12 border border-slate-200 dark:border-slate-800 text-center">
-          <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
-            <Search className="w-8 h-8 text-slate-400" />
-          </div>
-          <p className="text-slate-600 dark:text-slate-400 mb-4">No recent activity yet</p>
-          <p className="text-sm text-slate-500 dark:text-slate-500">Start exploring available jobs!</p>
-          <Button
-            onClick={() => navigate('/jobseeker/browse-jobs')}
-            className="mt-6 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
-          >
-            Browse Jobs
+          <Button variant="outline" size="sm">
+            View All
           </Button>
         </div>
+
+        {applicationsLoading ? (
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-12 border border-slate-200 dark:border-slate-800 text-center">
+            <p className="text-slate-600 dark:text-slate-400">
+              Loading applications...
+            </p>
+          </div>
+        ) : applicationsData && applicationsData.length > 0 ? (
+          <div className="space-y-4">
+            {applicationsData.slice(0, 5).map((app) => (
+              <div
+                key={app._id}
+                className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 flex items-center justify-between hover:shadow-lg transition-shadow"
+              >
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    Job Application #{app._id.slice(0, 8)}
+                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Status:{" "}
+                    <span
+                      className={`capitalize font-medium ${
+                        app.status === "accepted"
+                          ? "text-green-600"
+                          : app.status === "rejected"
+                          ? "text-red-600"
+                          : "text-blue-600"
+                      }`}
+                    >
+                      {app.status}
+                    </span>
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500 dark:text-slate-500">
+                    {new Date(app.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-12 border border-slate-200 dark:border-slate-800 text-center">
+            <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
+              <Search className="w-8 h-8 text-slate-400" />
+            </div>
+            <p className="text-slate-600 dark:text-slate-400 mb-4">
+              No applications yet
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-500">
+              Start exploring available jobs!
+            </p>
+            <Button
+              onClick={() => navigate("/jobseeker/browse-jobs")}
+              className="mt-6 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+            >
+              Browse Jobs
+            </Button>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   )
