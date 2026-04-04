@@ -4,6 +4,8 @@ import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Save, MapPin, Briefcase, DollarSign, Users } from 'lucide-react'
 import { useCreateJob } from "@/hooks/useJobsApi"
+import { postJobSchema } from "@/lib/schemas/job-post"
+import { zodErrorsToFieldMap } from "@/lib/schemas/zod-utils"
 
 export function PostJobPage() {
   const navigate = useNavigate()
@@ -22,42 +24,28 @@ export function PostJobPage() {
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {}
-    if (!formData.title.trim()) newErrors.title = "Job title is required"
-    if (!formData.company.trim()) newErrors.company = "Company name is required"
-    if (!formData.location.trim()) newErrors.location = "Location is required"
-    if (!formData.job_type) newErrors.job_type = "Job type is required"
-    if (!formData.experienceLevel)
-      newErrors.experienceLevel = "Experience level is required"
-    if (!formData.salary || parseFloat(formData.salary) <= 0)
-      newErrors.salary = "Valid salary is required"
-    if (!formData.salaryType) newErrors.salaryType = "Salary type is required"
-    if (!formData.description.trim() || formData.description.trim().length < 20)
-      newErrors.description = "Description must be at least 20 characters"
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!validateForm()) return
-
-    const payload = {
-      title: formData.title,
-      company: formData.company,
-      location: formData.location,
-      job_type: formData.job_type as any,
-      experienceLevel: formData.experienceLevel as any,
-      salary: formData.salary,
-      salaryType: formData.salaryType as any,
-      description: formData.description,
-      requirements: formData.requirements || undefined,
-      benefits: formData.benefits || undefined,
+    const result = postJobSchema.safeParse(formData)
+    if (!result.success) {
+      setErrors(zodErrorsToFieldMap(result.error))
+      return
     }
+    setErrors({})
 
-    console.log("Submitting job payload:", payload)
+    const d = result.data
+    const payload = {
+      title: d.title,
+      company: d.company,
+      location: d.location,
+      job_type: d.job_type,
+      experienceLevel: d.experienceLevel,
+      salary: d.salary,
+      salaryType: d.salaryType,
+      description: d.description,
+      requirements: d.requirements?.trim() || undefined,
+      benefits: d.benefits?.trim() || undefined,
+    }
 
     createJob(payload, {
       onSuccess: () => {

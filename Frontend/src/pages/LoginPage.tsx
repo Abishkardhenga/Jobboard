@@ -7,6 +7,8 @@ import { useAuthStore } from "@/hooks/useAuthStore"
 import { usePlatformStore } from "@/hooks/usePlatformStore"
 import { useLogin } from "@/hooks/useAuthApi"
 import Cookies from "js-cookie"
+import { loginSchema } from "@/lib/schemas/auth"
+import { zodErrorsToFieldMap } from "@/lib/schemas/zod-utils"
 
 interface FormData {
   email: string
@@ -43,38 +45,14 @@ export function LoginPage() {
     navigate(dashboardPaths[user.role] || "/onboarding/platform")
   }, [isAuthenticated, user?.role, navigate])
 
-  const validateEmail = (email: string): string | undefined => {
-    if (!email.trim()) {
-      return "Email is required"
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
-      return "Please enter a valid email address"
-    }
-    return undefined
-  }
-
-  const validatePassword = (password: string): string | undefined => {
-    if (!password) {
-      return "Password is required"
-    }
-    if (password.length < 6) {
-      return "Password must be at least 6 characters"
-    }
-    return undefined
-  }
-
   const validateForm = (): boolean => {
-    const newErrors: FormErrors = {}
-
-    const emailError = validateEmail(formData.email)
-    if (emailError) newErrors.email = emailError
-
-    const passwordError = validatePassword(formData.password)
-    if (passwordError) newErrors.password = passwordError
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
+    const result = loginSchema.safeParse(formData)
+    if (!result.success) {
+      setErrors(zodErrorsToFieldMap(result.error) as FormErrors)
+      return false
+    }
+    setErrors({})
+    return true
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

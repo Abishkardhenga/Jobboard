@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { DashboardLayout } from "@/components/ui/dashboard-layout"
 import { Button } from "@/components/ui/button"
@@ -16,10 +16,18 @@ import {
   FileText,
 } from "lucide-react"
 import { useJobs } from "@/hooks/useJobsApi"
-import { useApplyForJob } from "@/hooks/useApplicationsApi"
+import { useApplyForJob, useMyApplications } from "@/hooks/useApplicationsApi"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import { jobApplyModalSchema } from "@/lib/schemas/job-application"
+import { zodErrorsToFieldMap } from "@/lib/schemas/zod-utils"
 import { toast } from "react-hot-toast"
-import type { Job, PaginatedResponse } from "@/types/api"
+import type { Application, Job, PaginatedResponse } from "@/types/api"
+
+function jobIdFromApplication(app: Application): string | undefined {
+  if (typeof app.job_id === "string") return app.job_id
+  const j = app.job_id as Job | undefined
+  return j?._id
+}
 
 export function BrowseJobsPage() {
   const navigate = useNavigate()
@@ -34,12 +42,27 @@ export function BrowseJobsPage() {
   const [cvFile, setCvFile] = useState<File | null>(null)
   const [cvBase64, setCvBase64] = useState<string>("")
   const [coverLetter, setCoverLetter] = useState("")
+  const [applyErrors, setApplyErrors] = useState<{
+    coverLetter?: string
+    cvDataUrl?: string
+  }>({})
 
   const { data: jobsData, isLoading: jobsLoading } = useJobs() as {
     data: PaginatedResponse<Job> | undefined
     isLoading: boolean
   }
   const { mutate: applyForJob, isPending: isApplying } = useApplyForJob()
+  const { data: myApplications } = useMyApplications()
+
+  const appliedJobIds = useMemo(() => {
+    const list = Array.isArray(myApplications) ? myApplications : []
+    const ids = new Set<string>()
+    for (const app of list) {
+      const jid = jobIdFromApplication(app)
+      if (jid) ids.add(jid)
+    }
+    return ids
+  }, [myApplications])
 
   // Normalize jobs data - extract array from PaginatedResponse
   const jobsList: Job[] = jobsData?.jobs || jobsData?.data || []
@@ -87,6 +110,7 @@ export function BrowseJobsPage() {
     setCvFile(null)
     setCvBase64("")
     setCoverLetter("")
+    setApplyErrors({})
   }
 
   const closeApplicationModal = () => {
@@ -95,6 +119,7 @@ export function BrowseJobsPage() {
     setCvFile(null)
     setCvBase64("")
     setCoverLetter("")
+    setApplyErrors({})
   }
 
   const handleCvChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,6 +145,7 @@ export function BrowseJobsPage() {
       reader.onloadend = () => {
         const base64String = reader.result as string
         setCvBase64(base64String)
+        setApplyErrors((prev) => ({ ...prev, cvDataUrl: undefined }))
       }
       reader.readAsDataURL(file)
     }
@@ -128,22 +154,33 @@ export function BrowseJobsPage() {
   const handleApply = () => {
     if (!selectedJobId) return
 
-    if (!cvBase64) {
-      toast.error("Please upload your CV")
+    const parsed = jobApplyModalSchema.safeParse({
+      coverLetter,
+      cvDataUrl: cvBase64,
+    })
+
+    if (!parsed.success) {
+      const map = zodErrorsToFieldMap(parsed.error)
+      setApplyErrors({
+        coverLetter: map.coverLetter,
+        cvDataUrl: map.cvDataUrl,
+      })
+      toast.error(map.cvDataUrl || map.coverLetter || "Please fix the form")
       return
     }
+
+    setApplyErrors({})
 
     applyForJob(
       {
         job_id: selectedJobId,
         cv: cvBase64,
-        coverLetter: coverLetter || undefined
+        coverLetter: coverLetter.trim() || undefined,
       },
       {
         onSuccess: () => {
           toast.success("Application submitted successfully!")
           closeApplicationModal()
-          // Optionally refresh applications list
           setTimeout(() => {
             navigate("/jobseeker/my-applications")
           }, 1500)
@@ -243,6 +280,7 @@ export function BrowseJobsPage() {
           <div className="space-y-4">
             {sortedJobs.map((job) => {
               const isMatched = isJobMatched(job)
+              const hasApplied = appliedJobIds.has(job._id)
               return (
                 <div
                   key={job._id}
@@ -263,7 +301,7 @@ export function BrowseJobsPage() {
 
                     {/* Job Icon */}
                     <div className="shrink-0">
-                      <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-green-500 to-blue-500 flex items-center justify-center text-3xl">
+                      <div className="w-16 h-16 rounded-xl bg-green-600 dark:bg-green-700 flex items-center justify-center text-3xl">
                         💼
                       </div>
                     </div>
@@ -271,14 +309,19 @@ export function BrowseJobsPage() {
                     {/* Job Info */}
                     <div className="flex-1 space-y-3">
                       {/* Title & Company */}
-                      <div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors">
                           {job.title}
                         </h3>
-                        <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                          <Building2 className="w-4 h-4" />
-                          <span>{job.company || "Company"}</span>
-                        </div>
+                        {hasApplied && (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                            Applied
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+                        <Building2 className="w-4 h-4" />
+                        <span>{job.company || "Company"}</span>
                       </div>
 
                       {/* Job Details */}
@@ -326,13 +369,25 @@ export function BrowseJobsPage() {
                           ${job.salary || "Varies"}
                         </div>
                       </div>
-                      <Button
-                        onClick={() => openApplicationModal(job._id)}
-                        disabled={isApplying}
-                        className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 whitespace-nowrap"
-                      >
-                        Apply Now
-                      </Button>
+                      {hasApplied ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled
+                          className="whitespace-nowrap border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400"
+                        >
+                          Applied
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          onClick={() => openApplicationModal(job._id)}
+                          disabled={isApplying}
+                          className="bg-green-600 hover:bg-green-700 text-white whitespace-nowrap"
+                        >
+                          Apply Now
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -410,6 +465,9 @@ export function BrowseJobsPage() {
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     Accepted formats: PDF, DOC, DOCX
                   </p>
+                  {applyErrors.cvDataUrl && (
+                    <p className="text-xs text-red-500 mt-1">{applyErrors.cvDataUrl}</p>
+                  )}
                 </div>
 
                 {/* Cover Letter */}
@@ -419,7 +477,11 @@ export function BrowseJobsPage() {
                   </label>
                   <textarea
                     value={coverLetter}
-                    onChange={(e) => setCoverLetter(e.target.value)}
+                    onChange={(e) => {
+                      setCoverLetter(e.target.value)
+                      if (applyErrors.coverLetter)
+                        setApplyErrors((prev) => ({ ...prev, coverLetter: undefined }))
+                    }}
                     placeholder="Tell the employer why you're a great fit for this position..."
                     className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all resize-none"
                     rows={6}
@@ -428,6 +490,9 @@ export function BrowseJobsPage() {
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     {coverLetter.length}/1000 characters
                   </p>
+                  {applyErrors.coverLetter && (
+                    <p className="text-xs text-red-500 mt-1">{applyErrors.coverLetter}</p>
+                  )}
                 </div>
               </div>
 
@@ -443,7 +508,7 @@ export function BrowseJobsPage() {
                 <Button
                   onClick={handleApply}
                   disabled={isApplying || !cvBase64}
-                  className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+                  className="bg-green-600 hover:bg-green-700 text-white"
                 >
                   {isApplying ? "Submitting..." : "Submit Application"}
                 </Button>

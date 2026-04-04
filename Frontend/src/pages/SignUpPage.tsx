@@ -7,6 +7,8 @@ import { useAuthStore } from '@/hooks/useAuthStore'
 import { usePlatformStore } from '@/hooks/usePlatformStore'
 import { useRegister } from "@/hooks/useAuthApi"
 import Cookies from "js-cookie"
+import { signUpSchema } from "@/lib/schemas/auth"
+import { zodErrorsToFieldMap } from "@/lib/schemas/zod-utils"
 
 interface FormData {
   name: string
@@ -50,99 +52,6 @@ export function SignUpPage() {
   })
   const [errors, setErrors] = useState<FormErrors>({})
 
-  const validateName = (name: string): string | undefined => {
-    if (!name.trim()) {
-      return "Full name is required"
-    }
-    if (name.trim().length < 2) {
-      return "Name must be at least 2 characters"
-    }
-    return undefined
-  }
-
-  const validateEmail = (email: string): string | undefined => {
-    if (!email.trim()) {
-      return "Email is required"
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
-      return "Please enter a valid email address"
-    }
-    return undefined
-  }
-
-  const validatePassword = (password: string): string | undefined => {
-    if (!password) {
-      return "Password is required"
-    }
-    if (password.length < 8) {
-      return "Password must be at least 8 characters"
-    }
-    if (!/[a-z]/.test(password)) {
-      return "Password must contain at least one lowercase letter"
-    }
-    if (!/[A-Z]/.test(password)) {
-      return "Password must contain at least one uppercase letter"
-    }
-    if (!/[0-9]/.test(password)) {
-      return "Password must contain at least one number"
-    }
-    return undefined
-  }
-
-  const validateConfirmPassword = (
-    confirmPassword: string,
-    password: string
-  ): string | undefined => {
-    if (!confirmPassword) {
-      return "Please confirm your password"
-    }
-    if (confirmPassword !== password) {
-      return "Passwords do not match"
-    }
-    return undefined
-  }
-
-  const validatePlatform = (platform: string): string | undefined => {
-    if (!platform) {
-      return "Please select a platform"
-    }
-    return undefined
-  }
-
-  const validatePhone = (phone: string): string | undefined => {
-    if (!phone.trim()) {
-      return "Phone number is required"
-    }
-    if (!/^\d{10}$/.test(phone.replace(/\D/g, ""))) {
-      return "Please enter a valid 10-digit phone number"
-    }
-    return undefined
-  }
-
-  const validateProfileType = (profileType: string): string | undefined => {
-    if (!profileType) {
-      return "Please select a profile type"
-    }
-    return undefined
-  }
-
-  const validateRole = (role: string): string | undefined => {
-    if (!role) {
-      return "Please select a role"
-    }
-    return undefined
-  }
-  const validateInterests = (
-    interests: string,
-    role: string
-  ): string | undefined => {
-    if (role === "jobseeker" && !interests.trim()) {
-      return "Please add at least one interest"
-    }
-    return undefined
-  }
-
   const getRoleOptions = (
     platform: string
   ): { label: string; value: string }[] => {
@@ -160,40 +69,13 @@ export function SignUpPage() {
     return []
   }
   const validateForm = (): boolean => {
-    const newErrors: FormErrors = {}
-
-    const nameError = validateName(formData.name)
-    if (nameError) newErrors.name = nameError
-
-    const emailError = validateEmail(formData.email)
-    if (emailError) newErrors.email = emailError
-
-    const passwordError = validatePassword(formData.password)
-    if (passwordError) newErrors.password = passwordError
-
-    const confirmPasswordError = validateConfirmPassword(
-      formData.confirmPassword,
-      formData.password
-    )
-    if (confirmPasswordError) newErrors.confirmPassword = confirmPasswordError
-
-    const phoneError = validatePhone(formData.phone)
-    if (phoneError) newErrors.phone = phoneError
-
-    const profileTypeError = validateProfileType(formData.profile_type)
-    if (profileTypeError) newErrors.profile_type = profileTypeError
-
-    const platformError = validatePlatform(formData.platform)
-    if (platformError) newErrors.platform = platformError
-
-    const roleError = validateRole(formData.role)
-    if (roleError) newErrors.role = roleError
-
-    const interestsError = validateInterests(formData.interests, formData.role)
-    if (interestsError) newErrors.interests = interestsError
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
+    const result = signUpSchema.safeParse(formData)
+    if (!result.success) {
+      setErrors(zodErrorsToFieldMap(result.error) as FormErrors)
+      return false
+    }
+    setErrors({})
+    return true
   }
 
   const handleChange = (

@@ -2,7 +2,10 @@ import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, MessageSquare, CheckCircle, XCircle, Download, FileText } from 'lucide-react'
-import { useApplicationsForMyJobs } from '@/hooks/useApplicationsApi'
+import {
+  useApplicationsForMyJobs,
+  useUpdateApplicationStatus,
+} from '@/hooks/useApplicationsApi'
 import {
   getApplicantEmail,
   getApplicantName,
@@ -14,6 +17,8 @@ import { toast } from 'react-hot-toast'
 export function ApplicantsPage() {
   const navigate = useNavigate()
   const { data: applicationsData } = useApplicationsForMyJobs()
+  const { mutate: updateApplicationStatus, isPending, variables } =
+    useUpdateApplicationStatus()
 
   // Normalize data - handle both direct arrays and nested responses
   const applicationsList = Array.isArray(applicationsData)
@@ -107,8 +112,8 @@ export function ApplicantsPage() {
                 key={application._id}
                 className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-shadow"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-3">
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                         {getApplicantName(application)}
@@ -121,35 +126,45 @@ export function ApplicantsPage() {
                         {application.status.replace('_', ' ')}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
-                      <div>
-                        <span className="text-slate-500 dark:text-slate-400">Job:</span>
-                        <p className="text-slate-900 dark:text-white font-medium">
-                          {getJobTitle(application)}
+                    <div className="space-y-4 text-sm min-w-0">
+                      <div className="min-w-0 max-w-full">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Full name:
+                        </span>
+                        <p className="text-slate-900 dark:text-white font-medium break-words">
+                          {getApplicantName(application)}
                         </p>
                       </div>
-                      <div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+                        <div className="min-w-0">
+                          <span className="text-slate-500 dark:text-slate-400">Job:</span>
+                          <p className="text-slate-900 dark:text-white font-medium break-words">
+                            {getJobTitle(application)}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-slate-500 dark:text-slate-400">Applied:</span>
+                          <p className="text-slate-900 dark:text-white font-medium">
+                            {formatApplicationDate(application)}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-slate-500 dark:text-slate-400">Experience:</span>
+                          <p className="text-slate-900 dark:text-white font-medium capitalize">
+                            N/A
+                          </p>
+                        </div>
+                      </div>
+                      <div className="min-w-0 max-w-full">
                         <span className="text-slate-500 dark:text-slate-400">Email:</span>
-                        <p className="text-slate-900 dark:text-white font-medium">
+                        <p className="text-slate-900 dark:text-white font-medium break-all sm:break-words [overflow-wrap:anywhere]">
                           {getApplicantEmail(application)}
                         </p>
                       </div>
-                      <div>
-                        <span className="text-slate-500 dark:text-slate-400">Applied:</span>
-                        <p className="text-slate-900 dark:text-white font-medium">
-                          {formatApplicationDate(application)}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 dark:text-slate-400">Experience:</span>
-                        <p className="text-slate-900 dark:text-white font-medium capitalize">
-                          N/A
-                        </p>
-                      </div>
                       {application.coverLetter && (
-                        <div className="col-span-2">
+                        <div className="min-w-0">
                           <span className="text-slate-500 dark:text-slate-400">Cover Letter:</span>
-                          <p className="text-slate-900 dark:text-white font-medium">
+                          <p className="text-slate-900 dark:text-white font-medium break-words">
                             {application.coverLetter.length > 100
                               ? `${application.coverLetter.substring(0, 100)}...`
                               : application.coverLetter}
@@ -185,14 +200,36 @@ export function ApplicantsPage() {
                         <Button
                           variant="outline"
                           size="sm"
+                          type="button"
+                          disabled={
+                            isPending && variables?.id === application._id
+                          }
+                          onClick={() =>
+                            updateApplicationStatus({
+                              id: application._id,
+                              status: 'accepted',
+                            })
+                          }
                           className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20"
+                          title="Accept application"
                         >
                           <CheckCircle className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
+                          type="button"
+                          disabled={
+                            isPending && variables?.id === application._id
+                          }
+                          onClick={() =>
+                            updateApplicationStatus({
+                              id: application._id,
+                              status: 'rejected',
+                            })
+                          }
                           className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                          title="Reject application"
                         >
                           <XCircle className="w-4 h-4" />
                         </Button>

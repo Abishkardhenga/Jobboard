@@ -3,6 +3,18 @@ import { applicationsApi } from '@/services/api'
 import { handleSuccess, handleError } from '@/services/utils'
 import type { Application, CreateApplicationRequest } from '@/types/api'
 
+function unwrapApplicationPayload(res: unknown): Application {
+  if (
+    res &&
+    typeof res === 'object' &&
+    'data' in res &&
+    (res as { data: unknown }).data !== undefined
+  ) {
+    return (res as { data: Application }).data
+  }
+  return res as Application
+}
+
 function applicationsFromListResponse(response: unknown): Application[] {
   const payload = (response as { data?: unknown })?.data
   if (Array.isArray(payload)) return payload as Application[]
@@ -48,7 +60,7 @@ export const useApplicationById = (id: string) => {
     queryKey: ['applications', id],
     queryFn: async () => {
       const response = await applicationsApi.getById(id)
-      return response.data as Application
+      return unwrapApplicationPayload(response)
     },
     enabled: !!id,
     retry: 2,
@@ -62,12 +74,11 @@ export const useApplyForJob = () => {
   return useMutation({
     mutationFn: async (data: CreateApplicationRequest) => {
       const response = await applicationsApi.create(data)
-      return response.data
+      return unwrapApplicationPayload(response)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applications', 'my-applications'] })
       queryClient.invalidateQueries({ queryKey: ['applications', 'job-applications'] })
-      handleSuccess('Application Submitted', 'Your job application has been sent successfully')
     },
     onError: (error: any) => {
       handleError('Failed to Apply', new Error(error.response?.data?.message || 'Unable to submit application'))
@@ -75,24 +86,37 @@ export const useApplyForJob = () => {
   })
 }
 
-// Hook for updating application status
-export const useUpdateApplicationStatus = (id: string) => {
+// Hook for updating application status (job providers: accept / reject)
+export const useUpdateApplicationStatus = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (status: string) => {
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string
+      status: string
+    }) => {
       const response = await applicationsApi.updateStatus(id, status)
-      return response.data
+      return unwrapApplicationPayload(response)
     },
-    onSuccess: (data: Application) => {
-      queryClient.invalidateQueries({ queryKey: ['applications', id] })
+    onSuccess: (data: Application, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['applications', variables.id] })
       queryClient.invalidateQueries({ queryKey: ['applications', 'my-applications'] })
       queryClient.invalidateQueries({ queryKey: ['applications', 'job-applications'] })
-      const statusText = data.status.charAt(0).toUpperCase() + data.status.slice(1)
-      handleSuccess('Status Updated', `Application status changed to ${statusText}`)
+      const statusText =
+        data.status.charAt(0).toUpperCase() + data.status.slice(1)
+      handleSuccess(
+        'Status Updated',
+        `Application status changed to ${statusText}`
+      )
     },
     onError: (error: any) => {
-      handleError('Failed to Update Status', new Error(error.response?.data?.message || 'Unable to update status'))
+      handleError(
+        'Failed to Update Status',
+        new Error(error.response?.data?.message || 'Unable to update status')
+      )
     },
   })
 }
