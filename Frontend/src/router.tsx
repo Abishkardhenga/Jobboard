@@ -12,58 +12,93 @@ import { PostServicePage } from '@/pages/PostServicePage'
 import { PostJobPage } from '@/pages/PostJobPage'
 import { BrowseServicesPage } from '@/pages/BrowseServicesPage'
 import { BrowseJobsPage } from '@/pages/BrowseJobsPage'
+import { MyApplicationsPage } from "@/pages/MyApplicationsPage"
+import { MyServicesPage } from "@/pages/MyServicesPage"
+import { MyOrdersPage } from "@/pages/MyOrdersPage"
+import { ClientMyOrdersPage } from "@/pages/ClientMyOrdersPage"
+import { MyJobsPage } from "@/pages/MyJobsPage"
+import { ApplicantsPage } from "@/pages/ApplicantsPage"
+import { ServiceApplicantsPage } from "@/pages/ServiceApplicantsPage"
 
 export const router = createBrowserRouter([
   {
-    path: '/',
+    path: "/",
     element: <LandingPage />,
   },
   {
-    path: '/onboarding/platform',
+    path: "/onboarding/platform",
     element: <PlatformSelectionPage />,
   },
   {
-    path: '/onboarding/role',
+    path: "/onboarding/role",
     element: <RoleSelectionPage />,
   },
   {
-    path: '/login',
+    path: "/login",
     element: <LoginPage />,
   },
   {
-    path: '/signup',
+    path: "/signup",
     element: <SignUpPage />,
   },
   {
-    path: '/freelancer/dashboard',
+    path: "/freelancer/dashboard",
     element: <FreelancerDashboard />,
   },
   {
-    path: '/freelancer/post-service',
+    path: "/freelancer/post-service",
     element: <PostServicePage />,
   },
   {
-    path: '/client/dashboard',
+    path: "/freelancer/my-services",
+    element: <MyServicesPage />,
+  },
+  {
+    path: "/freelancer/my-orders",
+    element: <MyOrdersPage />,
+  },
+  {
+    path: "/freelancer/service-applicants",
+    element: <ServiceApplicantsPage />,
+  },
+  {
+    path: "/client/dashboard",
     element: <ClientDashboard />,
   },
   {
-    path: '/client/browse-services',
+    path: "/client/browse-services",
     element: <BrowseServicesPage />,
   },
   {
-    path: '/jobseeker/dashboard',
+    path: "/client/my-orders",
+    element: <ClientMyOrdersPage />,
+  },
+  {
+    path: "/jobseeker/dashboard",
     element: <JobSeekerDashboard />,
   },
   {
-    path: '/jobseeker/browse-jobs',
+    path: "/jobseeker/browse-jobs",
     element: <BrowseJobsPage />,
   },
   {
-    path: '/jobprovider/dashboard',
+    path: "/jobseeker/my-applications",
+    element: <MyApplicationsPage />,
+  },
+  {
+    path: "/jobprovider/dashboard",
     element: <JobProviderDashboard />,
   },
   {
-    path: '/jobprovider/post-job',
+    path: "/jobprovider/post-job",
     element: <PostJobPage />,
+  },
+  {
+    path: "/jobprovider/my-jobs",
+    element: <MyJobsPage />,
+  },
+  {
+    path: "/jobprovider/applicants",
+    element: <ApplicantsPage />,
   },
 ])

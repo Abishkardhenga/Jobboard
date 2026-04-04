@@ -2,31 +2,77 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Save, Image as ImageIcon, DollarSign, Clock } from 'lucide-react'
+import { ArrowLeft, Save, DollarSign, Clock } from "lucide-react"
+import { useCreateService } from "@/hooks/useServicesApi"
 
 export function PostServicePage() {
   const navigate = useNavigate()
+  const { mutate: createService, isPending } = useCreateService()
   const [formData, setFormData] = useState({
-    title: '',
-    category: '',
-    description: '',
-    price: '',
-    deliveryTime: '',
-    tags: ''
+    title: "",
+    category: "web-development",
+    description: "",
+    price: "",
+    deliveryTime: "1",
+    tags: "",
   })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {}
+    if (!formData.title.trim()) newErrors.title = "Service title is required"
+    if (!formData.category) newErrors.category = "Category is required"
+    if (!formData.description.trim() || formData.description.trim().length < 30)
+      newErrors.description = "Description must be at least 30 characters"
+    if (!formData.price || parseFloat(formData.price) <= 0)
+      newErrors.price = "Valid price is required"
+    if (!formData.deliveryTime || parseInt(formData.deliveryTime) <= 0)
+      newErrors.deliveryTime = "Delivery time must be at least 1 day"
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Service posted:', formData)
-    // TODO: Add API call to save service
-    navigate('/freelancer/dashboard')
+    if (!validateForm()) return
+
+    const payload = {
+      title: formData.title,
+      category: formData.category as any,
+      description: formData.description,
+      price: parseFloat(formData.price),
+      deliveryTime: parseInt(formData.deliveryTime),
+      tags: formData.tags
+        ? formData.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : undefined,
+    }
+
+    console.log("Submitting service payload:", payload)
+
+    createService(payload, {
+      onSuccess: () => {
+        navigate("/freelancer/dashboard")
+      },
+    })
   }
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
+    const { name, value } = e.target
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }))
+    }
   }
 
   return (
@@ -36,7 +82,7 @@ export function PostServicePage() {
         <div className="mb-8">
           <Button
             variant="ghost"
-            onClick={() => navigate('/freelancer/dashboard')}
+            onClick={() => navigate("/freelancer/dashboard")}
             className="mb-4 group"
           >
             <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
@@ -63,9 +109,11 @@ export function PostServicePage() {
               value={formData.title}
               onChange={handleChange}
               placeholder="I will create a professional website design"
-              required
               className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
             />
+            {errors.title && (
+              <p className="text-xs text-red-500 mt-1">{errors.title}</p>
+            )}
             <p className="text-xs text-slate-500 dark:text-slate-500 mt-2">
               Be specific and describe what you'll deliver
             </p>
@@ -80,10 +128,8 @@ export function PostServicePage() {
               name="category"
               value={formData.category}
               onChange={handleChange}
-              required
               className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
             >
-              <option value="">Select a category</option>
               <option value="web-development">Web Development</option>
               <option value="mobile-development">Mobile Development</option>
               <option value="design">Design & Graphics</option>
@@ -93,6 +139,9 @@ export function PostServicePage() {
               <option value="music">Music & Audio</option>
               <option value="business">Business Consulting</option>
             </select>
+            {errors.category && (
+              <p className="text-xs text-red-500 mt-1">{errors.category}</p>
+            )}
           </div>
 
           {/* Description */}
@@ -105,12 +154,14 @@ export function PostServicePage() {
               value={formData.description}
               onChange={handleChange}
               placeholder="Describe your service in detail. What will you deliver? What makes your service unique?"
-              required
               rows={8}
               className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
             />
+            {errors.description && (
+              <p className="text-xs text-red-500 mt-1">{errors.description}</p>
+            )}
             <p className="text-xs text-slate-500 dark:text-slate-500 mt-2">
-              Minimum 100 characters
+              Minimum 30 characters
             </p>
           </div>
 
@@ -128,32 +179,35 @@ export function PostServicePage() {
                 value={formData.price}
                 onChange={handleChange}
                 placeholder="50"
-                min="5"
-                required
+                min="1"
+                step="0.01"
                 className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
               />
+              {errors.price && (
+                <p className="text-xs text-red-500 mt-1">{errors.price}</p>
+              )}
             </div>
 
             {/* Delivery Time */}
             <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800">
               <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2">
                 <Clock className="w-4 h-4 inline mr-1" />
-                Delivery Time *
+                Delivery Time (days) *
               </label>
-              <select
+              <input
+                type="number"
                 name="deliveryTime"
                 value={formData.deliveryTime}
                 onChange={handleChange}
-                required
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-              >
-                <option value="">Select delivery time</option>
-                <option value="1">1 Day</option>
-                <option value="3">3 Days</option>
-                <option value="7">7 Days</option>
-                <option value="14">14 Days</option>
-                <option value="30">30 Days</option>
-              </select>
+                min="1"
+                max="365"
+                className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              />
+              {errors.deliveryTime && (
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.deliveryTime}
+                </p>
+              )}
             </div>
           </div>
 
@@ -167,28 +221,12 @@ export function PostServicePage() {
               name="tags"
               value={formData.tags}
               onChange={handleChange}
-              placeholder="react, javascript, web development"
+              placeholder="react, javascript, web development (comma separated)"
               className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
             />
             <p className="text-xs text-slate-500 dark:text-slate-500 mt-2">
-              Separate tags with commas
+              Separate tags with commas for better discoverability
             </p>
-          </div>
-
-          {/* Images Upload Placeholder */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800">
-            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2">
-              Service Images
-            </label>
-            <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-12 text-center hover:border-blue-400 dark:hover:border-blue-600 transition-colors cursor-pointer">
-              <ImageIcon className="w-12 h-12 mx-auto text-slate-400 mb-4" />
-              <p className="text-slate-600 dark:text-slate-400 mb-2">
-                Click to upload service images
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-500">
-                PNG, JPG up to 5MB (max 5 images)
-              </p>
-            </div>
           </div>
 
           {/* Action Buttons */}
@@ -196,17 +234,19 @@ export function PostServicePage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => navigate('/freelancer/dashboard')}
+              onClick={() => navigate("/freelancer/dashboard")}
               className="flex-1"
+              disabled={isPending}
             >
               Cancel
             </Button>
             <Button
               type="submit"
               className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              disabled={isPending}
             >
               <Save className="w-4 h-4 mr-2" />
-              Publish Service
+              {isPending ? "Publishing..." : "Publish Service"}
             </Button>
           </div>
         </form>

@@ -112,7 +112,7 @@ npm start
 ```env
 # Server Configuration
 NODE_ENV=development
-PORT=5000
+PORT=5001
 
 # Database Configuration
 MONGODB_URI=mongodb://localhost:27017/jobboard
@@ -135,7 +135,7 @@ ESEWA_FAILURE_URL=http://localhost:3000/payment/failure
 
 ## API Documentation
 
-Base URL: `http://localhost:5000/api/v1`
+Base URL: `http://localhost:5001/api/v1`
 
 ### Authentication Endpoints
 
@@ -198,7 +198,7 @@ Content-Type: application/json
 {
   "title": "Logo Design Service",
   "description": "Professional logo design with unlimited revisions",
-  "price": 5000,
+  "price": 5001,
   "status": "active"
 }
 ```
@@ -335,7 +335,7 @@ Content-Type: application/json
 
 #### Get All Jobs
 ```http
-GET /api/v1/jobs?page=1&limit=10&job_type=Full-time&location=Kathmandu&minSalary=50000&maxSalary=100000&search=developer
+GET /api/v1/jobs?page=1&limit=10&job_type=Full-time&location=Kathmandu&minSalary=50010&maxSalary=100000&search=developer
 ```
 
 #### Get Job by ID

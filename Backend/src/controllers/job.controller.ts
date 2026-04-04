@@ -7,7 +7,7 @@ import { Validators } from '../utils/validators';
 
 export class JobController {
   static createJob = asyncHandler(async (req: Request, res: Response) => {
-    const { title, description, location, salary, job_type } = req.body;
+    const { title, description, location, salary, job_type, company, experienceLevel, salaryType } = req.body;
 
     Validators.validateRequired(req.body, [
       'title',
@@ -15,6 +15,9 @@ export class JobController {
       'location',
       'salary',
       'job_type',
+      'company',
+      'experienceLevel',
+      'salaryType',
     ]);
 
     const job = await Job.create({
@@ -24,6 +27,9 @@ export class JobController {
       location,
       salary,
       job_type,
+      company,
+      experienceLevel,
+      salaryType,
     });
 
     res.status(201).json(ApiResponse.created(job, 'Job posted successfully'));

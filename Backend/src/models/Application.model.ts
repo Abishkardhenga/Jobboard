@@ -13,6 +13,8 @@ export interface IApplication extends Document {
   applicant_id: mongoose.Types.ObjectId;
   apply_date: Date;
   status: ApplicationStatus;
+  cv?: string;
+  coverLetter?: string;
 }
 
 const applicationSchema = new Schema<IApplication>(
@@ -39,6 +41,15 @@ const applicationSchema = new Schema<IApplication>(
       enum: Object.values(ApplicationStatus),
       default: ApplicationStatus.PENDING,
       index: true,
+    },
+    cv: {
+      type: String,
+      required: false,
+    },
+    coverLetter: {
+      type: String,
+      required: false,
+      maxlength: [1000, 'Cover letter cannot exceed 1000 characters'],
     },
   },
   {

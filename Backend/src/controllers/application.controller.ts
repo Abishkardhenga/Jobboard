@@ -7,7 +7,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 
 export class ApplicationController {
   static applyForJob = asyncHandler(async (req: Request, res: Response) => {
-    const { job_id } = req.body;
+    const { job_id, cv, coverLetter } = req.body;
 
     if (!job_id) {
       throw ApiError.badRequest('Job ID is required');
@@ -35,6 +35,8 @@ export class ApplicationController {
       job_id,
       applicant_id: req.user?._id,
       status: ApplicationStatus.PENDING,
+      cv,
+      coverLetter,
     });
 
     await application.populate([
