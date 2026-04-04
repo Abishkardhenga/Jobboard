@@ -1,9 +1,29 @@
 import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Button } from '@/components/ui/button'
-import { Briefcase, ArrowRight, CheckCircle, Clock, XCircle, Search } from 'lucide-react'
+import { Briefcase, ArrowRight, CheckCircle, Clock, XCircle, Search, Download, FileText } from 'lucide-react'
 import { useMyApplications } from "@/hooks/useApplicationsApi"
+import {
+  getApplicationDisplayDate,
+  getJobCompany,
+  getJobTitle,
+} from '@/lib/application-display'
 import type { Application } from "@/types/api"
+import { toast } from 'react-hot-toast'
+
+function downloadCvFromApplication(cv: string, fileLabel: string) {
+  try {
+    const link = document.createElement('a')
+    link.href = cv
+    link.download = `${fileLabel.replace(/\s+/g, '_')}_CV.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    toast.success('Download started')
+  } catch {
+    toast.error('Could not download file')
+  }
+}
 
 export function MyApplicationsPage() {
   const navigate = useNavigate()
@@ -145,12 +165,15 @@ export function MyApplicationsPage() {
                         </div>
                         <div>
                           <p className="font-semibold text-slate-900 dark:text-white">
-                            {typeof app.job_id === 'string'
-                              ? `Job ID: ${app.job_id.slice(0, 8)}...`
-                              : `Job ID: ${(app.job_id as any)?._id?.slice(0, 8) || 'N/A'}...`}
+                            {getJobTitle(app)}
                           </p>
-                          <p className="text-sm text-slate-600 dark:text-slate-400">
-                            Application ID: {app._id.slice(0, 12)}...
+                          {getJobCompany(app) ? (
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                              {getJobCompany(app)}
+                            </p>
+                          ) : null}
+                          <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
+                            Reference: {app._id.slice(0, 10)}…
                           </p>
                         </div>
                       </div>
@@ -170,7 +193,10 @@ export function MyApplicationsPage() {
                         Applied Date
                       </p>
                       <p className="text-sm font-medium text-slate-900 dark:text-white">
-                        {new Date(app.applied_date || app.createdAt).toLocaleDateString()}
+                        {(() => {
+                          const d = getApplicationDisplayDate(app)
+                          return d ? d.toLocaleDateString() : '—'
+                        })()}
                       </p>
                     </div>
                     <div>
@@ -178,7 +204,10 @@ export function MyApplicationsPage() {
                         Time
                       </p>
                       <p className="text-sm font-medium text-slate-900 dark:text-white">
-                        {new Date(app.applied_date || app.createdAt).toLocaleTimeString()}
+                        {(() => {
+                          const d = getApplicationDisplayDate(app)
+                          return d ? d.toLocaleTimeString() : '—'
+                        })()}
                       </p>
                     </div>
                     <div>
@@ -198,6 +227,31 @@ export function MyApplicationsPage() {
                       </p>
                     </div>
                   </div>
+
+                  {app.cv ? (
+                    <div className="mb-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2">
+                        <FileText className="w-4 h-4 shrink-0" />
+                        Your CV is saved with this application in the database (as submitted). You can
+                        download the same file you uploaded.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        onClick={() =>
+                          downloadCvFromApplication(
+                            app.cv!,
+                            getJobTitle(app)
+                          )
+                        }
+                      >
+                        <Download className="w-3 h-3 mr-1" />
+                        Download my CV
+                      </Button>
+                    </div>
+                  ) : null}
 
                   <div className="flex gap-2">
                     <Button

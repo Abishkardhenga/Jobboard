@@ -22,7 +22,7 @@ export const applicationsApi = {
 
   // Update application status
   updateStatus: async (id: string, status: string): Promise<ApiResponse<Application>> => {
-    const response = await axiosInstance.patch<ApiResponse<Application>>(`/applications/${id}/status`, { status })
+    const response = await axiosInstance.put<ApiResponse<Application>>(`/applications/${id}/status`, { status })
     return response.data
   },
 

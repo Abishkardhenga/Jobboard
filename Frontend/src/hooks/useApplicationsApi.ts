@@ -3,16 +3,26 @@ import { applicationsApi } from '@/services/api'
 import { handleSuccess, handleError } from '@/services/utils'
 import type { Application, CreateApplicationRequest } from '@/types/api'
 
+function applicationsFromListResponse(response: unknown): Application[] {
+  const payload = (response as { data?: unknown })?.data
+  if (Array.isArray(payload)) return payload as Application[]
+  if (payload && typeof payload === 'object' && 'applications' in payload) {
+    const list = (payload as { applications?: Application[] }).applications
+    return Array.isArray(list) ? list : []
+  }
+  return []
+}
+
 // Hook for fetching my applications
 export const useMyApplications = () => {
   return useQuery({
     queryKey: ['applications', 'my-applications'],
     queryFn: async () => {
       const response = await applicationsApi.getMyApplications()
-      // response is ApiResponse<Application[]>, extract the data property
-      return (response as any)?.data || []
+      return applicationsFromListResponse(response)
     },
     retry: 1,
+    staleTime: 0,
   })
 }
 
@@ -22,9 +32,13 @@ export const useApplicationsForMyJobs = (status?: string, job_id?: string) => {
     queryKey: ['applications', 'job-applications', status, job_id],
     queryFn: async () => {
       const response = await applicationsApi.getApplicationsForMyJobs(status, job_id)
-      return (response as any)?.data?.applications || (response as any)?.applications || []
+      return applicationsFromListResponse(response)
     },
     retry: 1,
+    // New applications arrive from other users; default 5m staleTime would hide them until cache expires.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -50,8 +64,9 @@ export const useApplyForJob = () => {
       const response = await applicationsApi.create(data)
       return response.data
     },
-    onSuccess: (data: Application) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applications', 'my-applications'] })
+      queryClient.invalidateQueries({ queryKey: ['applications', 'job-applications'] })
       handleSuccess('Application Submitted', 'Your job application has been sent successfully')
     },
     onError: (error: any) => {
@@ -72,6 +87,7 @@ export const useUpdateApplicationStatus = (id: string) => {
     onSuccess: (data: Application) => {
       queryClient.invalidateQueries({ queryKey: ['applications', id] })
       queryClient.invalidateQueries({ queryKey: ['applications', 'my-applications'] })
+      queryClient.invalidateQueries({ queryKey: ['applications', 'job-applications'] })
       const statusText = data.status.charAt(0).toUpperCase() + data.status.slice(1)
       handleSuccess('Status Updated', `Application status changed to ${statusText}`)
     },

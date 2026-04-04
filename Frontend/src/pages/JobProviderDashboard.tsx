@@ -4,6 +4,11 @@ import { PlusCircle, ClipboardList, Users, Briefcase, Eye, UserCheck, Clock, Che
 import { Button } from '@/components/ui/button'
 import { useMyJobs } from "@/hooks/useJobsApi"
 import { useApplicationsForMyJobs } from "@/hooks/useApplicationsApi"
+import {
+  formatApplicationDate,
+  getApplicantName,
+  getJobTitle,
+} from '@/lib/application-display'
 import type { Job, Application } from "@/types/api"
 
 const jobproviderSections = [
@@ -229,16 +234,12 @@ export function JobProviderDashboard() {
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <p className="font-semibold text-slate-900 dark:text-white">
-                        {typeof application.applicant_id === 'string'
-                          ? 'Applicant'
-                          : (application.applicant_id as any)?.name || 'Unknown Applicant'}
+                        {getApplicantName(application)}
                       </p>
                       <p className="text-sm text-slate-600 dark:text-slate-400">
                         Applied for:{" "}
                         <span className="font-medium text-slate-900 dark:text-white">
-                          {typeof application.job_id === 'string'
-                            ? 'Job'
-                            : (application.job_id as any)?.title || 'Unknown Job'}
+                          {getJobTitle(application)}
                         </span>
                       </p>
                     </div>
@@ -252,7 +253,7 @@ export function JobProviderDashboard() {
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-500">
                     <span>
-                      {new Date(application.appliedAt || application.apply_date || application.createdAt).toLocaleDateString()}
+                      {formatApplicationDate(application)}
                     </span>
                     {application.cv && (
                       <span className="flex items-center gap-1 text-purple-600 dark:text-purple-400">

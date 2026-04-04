@@ -3,6 +3,12 @@ import { DashboardLayout } from '@/components/ui/dashboard-layout'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, MessageSquare, CheckCircle, XCircle, Download, FileText } from 'lucide-react'
 import { useApplicationsForMyJobs } from '@/hooks/useApplicationsApi'
+import {
+  getApplicantEmail,
+  getApplicantName,
+  formatApplicationDate,
+  getJobTitle,
+} from '@/lib/application-display'
 import { toast } from 'react-hot-toast'
 
 export function ApplicantsPage() {
@@ -105,9 +111,7 @@ export function ApplicantsPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                        {typeof application.user_id === 'string'
-                          ? 'Applicant'
-                          : (application.user_id as any)?.name || 'Unknown Applicant'}
+                        {getApplicantName(application)}
                       </h3>
                       <span
                         className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
@@ -121,29 +125,25 @@ export function ApplicantsPage() {
                       <div>
                         <span className="text-slate-500 dark:text-slate-400">Job:</span>
                         <p className="text-slate-900 dark:text-white font-medium">
-                          {typeof application.job_id === 'string'
-                            ? 'Job'
-                            : (application.job_id as any)?.title || 'Unknown Job'}
+                          {getJobTitle(application)}
                         </p>
                       </div>
                       <div>
                         <span className="text-slate-500 dark:text-slate-400">Email:</span>
                         <p className="text-slate-900 dark:text-white font-medium">
-                          {typeof application.user_id === 'string'
-                            ? 'N/A'
-                            : (application.user_id as any)?.email || 'N/A'}
+                          {getApplicantEmail(application)}
                         </p>
                       </div>
                       <div>
                         <span className="text-slate-500 dark:text-slate-400">Applied:</span>
                         <p className="text-slate-900 dark:text-white font-medium">
-                          {new Date(application.appliedAt).toLocaleDateString()}
+                          {formatApplicationDate(application)}
                         </p>
                       </div>
                       <div>
                         <span className="text-slate-500 dark:text-slate-400">Experience:</span>
                         <p className="text-slate-900 dark:text-white font-medium capitalize">
-                          {(application.user_id as any)?.experience || 'N/A'}
+                          N/A
                         </p>
                       </div>
                       {application.coverLetter && (
@@ -164,12 +164,7 @@ export function ApplicantsPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          handleDownloadCV(
-                            application.cv!,
-                            typeof application.applicant_id === 'string'
-                              ? 'Applicant'
-                              : (application.applicant_id as any)?.name || 'Applicant'
-                          )
+                          handleDownloadCV(application.cv!, getApplicantName(application))
                         }
                         className="text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-900/20"
                       >

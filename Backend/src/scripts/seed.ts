@@ -10,6 +10,60 @@ import connectDatabase from '../config/database';
 
 dotenv.config();
 
+/** Shared password for all seeded demo accounts (see repo root `dev-credentials/`). */
+const DEMO_PASSWORD = 'password123';
+
+/**
+ * Primary demo users — one per role so you can log in with a known email for each flow.
+ * Phone numbers are 10 digits (required format when provided).
+ */
+const DEMO_USERS: Array<{
+  name: string;
+  email: string;
+  role: 'freelancer' | 'client' | 'jobseeker' | 'jobprovider';
+  platform: 'freelancing' | 'jobportal';
+  profile_type: 'Individual' | 'Company';
+  phone: string;
+  esewa_id: string;
+}> = [
+  {
+    name: 'Demo Freelancer',
+    email: 'freelancer.demo@jobboard.test',
+    role: 'freelancer',
+    platform: 'freelancing',
+    profile_type: 'Individual',
+    phone: '9800000001',
+    esewa_id: 'esewa_freelancer_demo',
+  },
+  {
+    name: 'Demo Client',
+    email: 'client.demo@jobboard.test',
+    role: 'client',
+    platform: 'freelancing',
+    profile_type: 'Individual',
+    phone: '9800000002',
+    esewa_id: 'esewa_client_demo',
+  },
+  {
+    name: 'Demo Job Seeker',
+    email: 'jobseeker.demo@jobboard.test',
+    role: 'jobseeker',
+    platform: 'jobportal',
+    profile_type: 'Individual',
+    phone: '9800000003',
+    esewa_id: 'esewa_jobseeker_demo',
+  },
+  {
+    name: 'Demo Job Provider',
+    email: 'jobprovider.demo@jobboard.test',
+    role: 'jobprovider',
+    platform: 'jobportal',
+    profile_type: 'Company',
+    phone: '9800000004',
+    esewa_id: 'esewa_jobprovider_demo',
+  },
+];
+
 // Sample data
 const companies = [
   'Tech Solutions Inc.',
@@ -90,30 +144,43 @@ const seedDatabase = async () => {
     await Order.deleteMany({});
     await Payment.deleteMany({});
 
-    // Create Users
+    // Create Users (named demo accounts + extra volume users for lists/search)
     console.log('👥 Creating users...');
 
     const users = [];
-    const roles = ['freelancer', 'client', 'jobseeker', 'jobprovider'];
-    const platforms = ['freelancing', 'jobportal'];
 
-    for (let i = 0; i < 10; i++) {
-      const role = roles[i % roles.length];
-      const platform = role === 'freelancer' || role === 'client' ? 'freelancing' : 'jobportal';
-
+    for (const demo of DEMO_USERS) {
       const user = await User.create({
-        name: `User ${i + 1}`,
-        email: `user${i + 1}@example.com`,
-        password: 'password123', // Plain text - will be hashed by pre-save hook
-        phone: `98${String(i).padStart(8, '0')}`,
-        profile_type: i % 2 === 0 ? 'Individual' : 'Company',
-        platform,
-        role,
-        esewa_id: `esewa_${i + 1}`,
+        name: demo.name,
+        email: demo.email,
+        password: DEMO_PASSWORD,
+        phone: demo.phone,
+        profile_type: demo.profile_type,
+        platform: demo.platform,
+        role: demo.role,
+        esewa_id: demo.esewa_id,
       });
       users.push(user);
     }
-    console.log(`✅ Created ${users.length} users`);
+
+    const roles = ['freelancer', 'client', 'jobseeker', 'jobprovider'] as const;
+    for (let i = 0; i < 6; i++) {
+      const role = roles[i % roles.length];
+      const platform = role === 'freelancer' || role === 'client' ? 'freelancing' : 'jobportal';
+      const user = await User.create({
+        name: `Extra User ${i + 1}`,
+        email: `extra.user${i + 1}@jobboard.test`,
+        password: DEMO_PASSWORD,
+        phone: `98${String(10 + i).padStart(8, '0')}`,
+        profile_type: i % 2 === 0 ? 'Individual' : 'Company',
+        platform,
+        role,
+        esewa_id: `esewa_extra_${i + 1}`,
+      });
+      users.push(user);
+    }
+
+    console.log(`✅ Created ${users.length} users (${DEMO_USERS.length} named demo + ${users.length - DEMO_USERS.length} extra)`);
 
     // Create Jobs
     console.log('💼 Creating jobs...');
@@ -232,10 +299,12 @@ const seedDatabase = async () => {
     console.log(`   🛒 Orders: ${orders.length}`);
     console.log(`   💰 Payments: ${payments.length}`);
     console.log('\n✨ Database seeding completed successfully!');
-    console.log('\n📝 Sample Login Credentials:');
-    console.log('   Email: user1@example.com (or user2@example.com, etc.)');
-    console.log('   Password: password123');
-    console.log('   Roles: freelancer, client, jobseeker, jobprovider');
+    console.log('\n📝 Primary demo logins (same password for all):');
+    console.log(`   Password: ${DEMO_PASSWORD}`);
+    for (const d of DEMO_USERS) {
+      console.log(`   • ${d.role}: ${d.email}`);
+    }
+    console.log('   See dev-credentials/test-accounts.txt in the repo root for a copy-paste list.');
 
     process.exit(0);
   } catch (error) {

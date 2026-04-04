@@ -12,16 +12,10 @@ npm run seed
 ## What Gets Seeded
 
 ### 10 Users
-- **Roles distributed:**
-  - Freelancers (user1, user5, user9)
-  - Clients (user2, user6)
-  - Job Seekers (user3, user7)
-  - Job Providers (user4, user8, user10)
-
-- **All users have:**
-  - Password: `password123`
-  - Email: `user1@example.com` through `user10@example.com`
-  - Phone numbers and eSewa IDs
+- **Four named demo accounts** (one per role), plus **six extra users** for volume testing.
+- **All users share password:** `password123`
+- **Primary emails:** `freelancer.demo@jobboard.test`, `client.demo@jobboard.test`, `jobseeker.demo@jobboard.test`, `jobprovider.demo@jobboard.test`, and `extra.user1@jobboard.test` … `extra.user6@jobboard.test`
+- A full copy-paste list lives at the repo root: `dev-credentials/test-accounts.txt`
 
 ### 10 Jobs
 - Various job titles (Full Stack Developer, Frontend Developer, etc.)
@@ -67,46 +61,26 @@ npm run seed
 
 ## Sample Login Credentials
 
-You can log in with any of these users:
-
-```
-Email: user1@example.com
-Password: password123
-Role: freelancer
-
-Email: user2@example.com
-Password: password123
-Role: client
-
-Email: user3@example.com
-Password: password123
-Role: jobseeker
-
-Email: user4@example.com
-Password: password123
-Role: jobprovider
-```
-
-And so on for user5 through user10.
+Use the four **demo** emails in `dev-credentials/test-accounts.txt`, or any `extra.user*@jobboard.test` account from the seed output. Password is always `password123`.
 
 ## Testing Scenarios
 
-### Test as Freelancer (user1, user5, user9)
+### Test as Freelancer (`freelancer.demo@jobboard.test`, or extra users with freelancer role)
 - View and manage your services
 - Accept orders from clients
 - Track payments
 
-### Test as Client (user2, user6)
+### Test as Client (`client.demo@jobboard.test`, or extra users with client role)
 - Browse services
 - Create orders
 - Make payments
 
-### Test as Job Seeker (user3, user7)
+### Test as Job Seeker (`jobseeker.demo@jobboard.test`, or extra users with jobseeker role)
 - Browse jobs
 - Apply for positions
 - Track application status
 
-### Test as Job Provider (user4, user8, user10)
+### Test as Job Provider (`jobprovider.demo@jobboard.test`, or extra users with jobprovider role)
 - Post job openings
 - Review applications
 - Manage job listings
