@@ -3,8 +3,9 @@ import { createContext, useContext, useMemo, useState, useEffect, type ReactNode
 interface User {
   name: string
   email: string
-  role?: 'freelancer' | 'client' | 'jobseeker' | 'jobprovider'
-  platform?: 'freelancing' | 'jobportal'
+  role?: "freelancer" | "client" | "jobseeker" | "jobprovider"
+  platform?: "freelancing" | "jobportal"
+  interests?: string[]
 }
 
 interface AuthContextValue {

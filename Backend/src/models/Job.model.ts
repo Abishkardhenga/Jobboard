@@ -91,12 +91,12 @@ const jobSchema = new Schema<IJob>(
     requirements: {
       type: String,
       trim: true,
-      maxlength: [5000, 'Requirements cannot exceed 5000 characters'],
+      maxlength: [5001, 'Requirements cannot exceed 5001 characters'],
     },
     benefits: {
       type: String,
       trim: true,
-      maxlength: [5000, 'Benefits cannot exceed 5000 characters'],
+      maxlength: [5001, 'Benefits cannot exceed 5001 characters'],
     },
     posted_date: {
       type: Date,

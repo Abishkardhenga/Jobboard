@@ -229,7 +229,7 @@ Backend/
 Required environment variables:
 ```env
 NODE_ENV=development
-PORT=5000
+PORT=5001
 MONGODB_URI=mongodb://localhost:27017/jobboard
 JWT_SECRET=your-secret-key
 JWT_EXPIRES_IN=7d
@@ -292,7 +292,7 @@ npm test           # Run tests (to be implemented)
 ### Using cURL
 ```bash
 # Register
-curl -X POST http://localhost:5000/api/v1/auth/register \
+curl -X POST http://localhost:5001/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "name": "John Doe",
@@ -303,7 +303,7 @@ curl -X POST http://localhost:5000/api/v1/auth/register \
   }'
 
 # Login
-curl -X POST http://localhost:5000/api/v1/auth/login \
+curl -X POST http://localhost:5001/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "john@example.com",
@@ -410,3 +410,15 @@ For questions or issues:
 ---
 
 **Built with** ❤️ **using Node.js, Express.js, TypeScript, and MongoDB**
+
++ seed data 
+
+Sample Login Credentials:
+
+  Email: user1@example.com (Freelancer)
+  Email: user2@example.com (Client)
+  Email: user3@example.com (Job Seeker)
+  Email: user4@example.com (Job Provider)
+  ...up to user10@example.com
+
+  Password for all: password123

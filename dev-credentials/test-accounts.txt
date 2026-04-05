@@ -1,0 +1,43 @@
+Jobboard — local dummy accounts
+================================
+Run the backend seed first so these users exist:
+
+  cd Backend && npm run seed
+
+Shared password for every account below:
+
+  password123
+
+Primary demo (one account per role)
+-------------------------------------
+Freelancer (freelancing marketplace — sell services)
+
+  Email:    freelancer.demo@jobboard.test
+  Password: password123
+
+Client (freelancing marketplace — hire / order services)
+
+  Email:    client.demo@jobboard.test
+  Password: password123
+
+Job seeker (job portal — browse jobs, apply)
+
+  Email:    jobseeker.demo@jobboard.test
+  Password: password123
+
+Job provider (job portal — post jobs)
+
+  Email:    jobprovider.demo@jobboard.test
+  Password: password123
+
+Extra seeded users (same password)
+----------------------------------
+The seed also creates extra.user1@jobboard.test through extra.user6@jobboard.test
+with rotating roles (freelancer, client, jobseeker, jobprovider) for volume testing.
+
+  Password: password123
+
+Notes
+-----
+• Seeding wipes existing users, jobs, services, applications, orders, and payments.
+• Use these only on local/dev databases, not production.

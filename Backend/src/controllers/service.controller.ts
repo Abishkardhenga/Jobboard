@@ -7,15 +7,24 @@ import { Validators } from '../utils/validators';
 
 export class ServiceController {
   static createService = asyncHandler(async (req: Request, res: Response) => {
-    const { title, description, price, status } = req.body;
+    const { title, description, price, category, deliveryTime, tags, status } = req.body;
 
-    Validators.validateRequired(req.body, ['title', 'description', 'price']);
+    Validators.validateRequired(req.body, [
+      'title',
+      'description',
+      'price',
+      'category',
+      'deliveryTime',
+    ]);
 
     const service = await Service.create({
       user_id: req.user?._id,
       title,
       description,
       price,
+      category,
+      deliveryTime,
+      tags,
       status: status || ServiceStatus.ACTIVE,
     });
 
